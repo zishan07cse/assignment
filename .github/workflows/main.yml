@@ -47,7 +47,7 @@ jobs:
           echo "image=${repo}:${{ steps.ver.outputs.version }}" >> "$GITHUB_OUTPUT"
 
       - uses: docker/setup-qemu-action@v3
-      - uses: docker/setup-buildx-action@v3
+      - uses: docker/setup-buildx-action@v4
 
       - name: Build and push (linux/amd64 + linux/arm64)
         id: build
