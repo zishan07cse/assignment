@@ -1,0 +1,38 @@
+# Run the app:            docker compose up --build -d
+# App + observability:    docker compose -f docker-compose.yml -f docker-compose.monitoring.yml up --build -d
+name: devops-task
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        APP_VERSION: 1.0.0
+    image: devops-task:local
+    ports:
+      - "8080:8080"
+    environment:
+      PORT: "8080"
+      LOG_LEVEL: info
+      APP_ENV: local
+      ENABLE_FAULT_ENDPOINT: "true" # demo only: GET /boom returns 500 to exercise alerts
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "/nodejs/bin/node", "/app/healthcheck.js"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+    deploy:
+      resources:
+        limits:
+          cpus: "0.50"
+          memory: 128M
+        reservations:
+          cpus: "0.10"
+          memory: 64M
