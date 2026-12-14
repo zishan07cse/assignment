@@ -1,0 +1,19 @@
+{
+  "name": "devops-task-app",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Small observable web service for the DevOps assessment",
+  "main": "src/server.js",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node src/server.js",
+    "lint": "eslint .",
+    "test": "node --test --experimental-test-coverage test/",
+    "test:ci": "node --test --experimental-test-coverage --test-reporter=spec --test-reporter-destination=stdout test/"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.17.0",
+    "eslint": "^9.17.0",
+    "globals": "^15.14.0"
+  }
+}

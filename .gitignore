@@ -1,0 +1,10 @@
+node_modules/
+coverage/
+.env
+k8s/secret.env
+*.tfstate
+*.tfstate.*
+.terraform/
+.terraform.lock.hcl.bak
+*.tfplan
+health_log.txt*
