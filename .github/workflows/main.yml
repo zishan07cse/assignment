@@ -1,0 +1,94 @@
+name: Build, push and deploy
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md", "docs/**"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-main
+  cancel-in-progress: false # never cancel an in-flight deploy halfway
+
+jobs:
+  build-push:
+    name: Build multi-arch image and push to ECR
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # GitHub OIDC -> AWS: no long-lived access keys anywhere
+    outputs:
+      image: ${{ steps.img.outputs.image }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compute semantic version
+        id: ver
+        run: |
+          # MAJOR.MINOR come from app/package.json, PATCH is the workflow run number.
+          base=$(node -p "require('./app/package.json').version.split('.').slice(0,2).join('.')")
+          echo "version=${base}.${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
+          echo "short=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_TO_ASSUME }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - id: img
+        run: |
+          repo="${{ steps.ecr.outputs.registry }}/${{ vars.ECR_REPOSITORY }}"
+          echo "repo=${repo}" >> "$GITHUB_OUTPUT"
+          echo "image=${repo}:${{ steps.ver.outputs.version }}" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build and push (linux/amd64 + linux/arm64)
+        id: build
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: |
+            ${{ steps.img.outputs.repo }}:${{ steps.ver.outputs.version }}
+            ${{ steps.img.outputs.repo }}:sha-${{ steps.ver.outputs.short }}
+          build-args: |
+            APP_VERSION=${{ steps.ver.outputs.version }}
+            VCS_REF=${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          provenance: mode=max
+          sbom: true
+
+      - uses: sigstore/cosign-installer@v3
+      - name: Sign image by digest (keyless, GitHub OIDC)
+        run: cosign sign --yes "${{ steps.img.outputs.repo }}@${{ steps.build.outputs.digest }}"
+
+  deploy-staging:
+    name: Deploy to staging
+    needs: build-push
+    uses: ./.github/workflows/deploy.yml
+    with:
+      environment: staging
+      image: ${{ needs.build-push.outputs.image }}
+    permissions:
+      id-token: write
+      contents: read
+
+  deploy-production:
+    name: Deploy to production (approval via GitHub Environment)
+    needs: [build-push, deploy-staging]
+    uses: ./.github/workflows/deploy.yml
+    with:
+      environment: production
+      image: ${{ needs.build-push.outputs.image }}
+    permissions:
+      id-token: write
+      contents: read
