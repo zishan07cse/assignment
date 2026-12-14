@@ -45,9 +45,6 @@ spec:
                 name: devops-task-config
             - secretRef:
                 name: devops-task-secrets
-          env:
-            - name: APP_VERSION
-              value: "1.0.0" # kept in sync with the image tag by `kustomize edit set image` / scripts
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
