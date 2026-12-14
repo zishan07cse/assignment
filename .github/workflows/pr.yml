@@ -72,7 +72,7 @@ jobs:
           size=$(docker image inspect devops-task:pr-${{ github.sha }} --format '{{.Size}}')
           echo "Image size: $((size / 1024 / 1024)) MiB" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Trivy - fail on CRITICAL
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: devops-task:pr-${{ github.sha }}
           severity: CRITICAL
@@ -80,7 +80,7 @@ jobs:
           ignore-unfixed: true
           format: table
       - name: Trivy - informational HIGH report
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: devops-task:pr-${{ github.sha }}
           severity: HIGH
