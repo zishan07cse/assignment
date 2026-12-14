@@ -1,0 +1,23 @@
+#!/bin/bash
+# Bootstrap: install Docker, write the deploy helper. The first image is deployed by CI
+# (SSM -> /usr/local/bin/deploy.sh <image>), so the instance never needs registry creds baked in.
+set -euxo pipefail
+
+dnf install -y docker
+systemctl enable --now docker
+
+mkdir -p /etc/app /var/lib/app
+cat > /etc/app/deploy.env <<'ENVFILE'
+REGION=${region}
+REGISTRY=${registry}
+LOG_GROUP=${log_group}
+APP_ENV=${environment}
+APP_PORT=${app_port}
+HOST_PORT=${host_port}
+LOG_LEVEL=${log_level}
+ENVFILE
+
+cat > /usr/local/bin/deploy.sh <<'DEPLOY_SCRIPT'
+${deploy_script}
+DEPLOY_SCRIPT
+chmod 0755 /usr/local/bin/deploy.sh
