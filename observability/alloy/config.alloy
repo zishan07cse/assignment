@@ -1,0 +1,65 @@
+// Discover every container on the Docker host through the (read-only) Docker socket.
+discovery.docker "containers" {
+  host = "unix:///var/run/docker.sock"
+}
+
+// Keep labels LOW-cardinality: container name, compose service/project. Never ids, IPs or paths.
+discovery.relabel "containers" {
+  targets = discovery.docker.containers.targets
+
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    regex         = "/(.*)"
+    target_label  = "container"
+  }
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
+    target_label  = "compose_service"
+  }
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_project"]
+    target_label  = "compose_project"
+  }
+}
+
+loki.source.docker "containers" {
+  host          = "unix:///var/run/docker.sock"
+  targets       = discovery.relabel.containers.output
+  forward_to    = [loki.process.app_json.receiver]
+  refresh_interval = "5s"
+}
+
+loki.process "app_json" {
+  // Only the app emits our JSON schema; other containers pass through untouched.
+  stage.match {
+    selector = "{compose_service=\"app\"}"
+
+    stage.json {
+      expressions = {
+        level  = "level",
+        path   = "path",
+        method = "method",
+        status = "status",
+      }
+    }
+
+    // level has ~4 values -> safe as a label.
+    stage.labels {
+      values = { level = "" }
+    }
+
+    // path / method / status are higher-cardinality: keep them as structured metadata
+    // (filterable in LogQL: | path="/boom") instead of index labels.
+    stage.structured_metadata {
+      values = { path = "", method = "", status = "" }
+    }
+  }
+
+  forward_to = [loki.write.default.receiver]
+}
+
+loki.write "default" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}
