@@ -1,0 +1,2 @@
+# /etc/cron.d/system-health - alternative to the systemd timer (use one, not both)
+*/5 * * * * root /usr/local/bin/system_health.sh --log /var/log/system_health/health_log.txt --quiet >/dev/null 2>&1

@@ -1,0 +1,15 @@
+[Unit]
+Description=System health check (writes /var/log/system_health/health_log.txt)
+
+[Service]
+Type=oneshot
+# Exit codes 1 (warning) and 2 (critical) are meaningful, not service failures.
+SuccessExitStatus=1 2
+ExecStart=/usr/local/bin/system_health.sh --log /var/log/system_health/health_log.txt --quiet
+EnvironmentFile=-/etc/default/system-health
+LogsDirectory=system_health
+DynamicUser=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
