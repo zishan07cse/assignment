@@ -17,22 +17,22 @@ data "aws_subnets" "default" {
 }
 
 data "aws_ssm_parameter" "al2023" {
-  name = "/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-${var.architecture}"
+  name      = "/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-${var.architecture}"
 }
 
 data "aws_ecr_repository" "app" {
-  name = var.ecr_repository_name
+  name      = var.ecr_repository_name
 }
 
 locals {
   name      = "devops-task-${var.environment}"
-  registry   = split("/", data.aws_ecr_repository.app.repository_url)[0]
-  log_group  = "/devops-task/${var.environment}/app"
+  registry  = split("/", data.aws_ecr_repository.app.repository_url)[0]
+  log_group = "/devops-task/${var.environment}/app"
 }
 
 # ---- security group: only the app port is open; no SSH (use SSM Session Manager) -----
 resource "aws_security_group" "app" {
-  name        = "${local.name}-sg"
+  name      = "${local.name}-sg"
   description = "App ingress only; management via SSM, no SSH"
   vpc_id      = data.aws_vpc.default.id
 
@@ -65,7 +65,7 @@ data "aws_iam_policy_document" "ec2_assume" {
 }
 
 resource "aws_iam_role" "instance" {
-  name               = "${local.name}-instance"
+  name      = "${local.name}-instance"
   assume_role_policy = data.aws_iam_policy_document.ec2_assume.json
 }
 
@@ -94,19 +94,19 @@ data "aws_iam_policy_document" "instance" {
 }
 
 resource "aws_iam_role_policy" "instance" {
-  name   = "app-runtime"
+  name      = "app-runtime"
   role   = aws_iam_role.instance.id
   policy = data.aws_iam_policy_document.instance.json
 }
 
 resource "aws_iam_instance_profile" "instance" {
-  name = "${local.name}-instance"
+  name      = "${local.name}-instance"
   role = aws_iam_role.instance.name
 }
 
 # ---- logs ----------------------------------------------------------------------------
 resource "aws_cloudwatch_log_group" "app" {
-  name              = local.log_group
+  name      = local.log_group
   retention_in_days = var.log_retention_days
 }
 
