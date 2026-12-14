@@ -166,7 +166,7 @@ terraform/            per-environment stack: SG, IAM role/instance profile, Clou
 # once per account
 cd terraform/bootstrap
 terraform init
-terraform apply -var github_repository=OWNER/REPO
+terraform apply -var github_repository=zishan07cse/assignment
 #   -> note outputs: state_bucket, ecr_repository_url, github_actions_role_arn
 
 # per environment (edit <account-id> in envs/*.backend.hcl first)
@@ -409,4 +409,4 @@ re-tested. Items that could not be executed are listed below rather than claimed
 | GitHub Actions runs, EC2 deploy + rollback evidence | ⬜ needs a GitHub repo + AWS; attach workflow logs/screenshots under `docs/evidence/` |
 | kind demo (rolling update + `rollout undo`) | ⬜ run `scripts/k8s-demo.sh`; output goes to `docs/evidence/k8s-rollout.txt` |
 | Dashboard screenshots (3) + error-spike walkthrough screenshots | ⬜ add under `docs/screenshots/` and link them here |
-| Public GitHub repo link | ⬜ `git remote add origin … && git push -u origin main` (replace `OWNER/REPO` in the Dockerfile label and docs) |
+| Public GitHub repo link | ⬜ `git remote add origin … && git push -u origin main` (repo placeholders already set to zishan07cse/assignment) |

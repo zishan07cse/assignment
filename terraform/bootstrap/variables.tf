@@ -14,6 +14,6 @@ variable "ecr_repository_name" {
 }
 
 variable "github_repository" {
-  description = "OWNER/REPO allowed to assume the CI role via OIDC"
+  description = "zishan07cse/assignment allowed to assume the CI role via OIDC"
   type        = string
 }
